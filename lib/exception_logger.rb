@@ -1,6 +1,7 @@
 require "exception_logger/engine"
 require "will_paginate"
 require 'ipaddr'
+require 'base64' # a bundled gem from Ruby 3.4; used by get_auth_data
 
 module ExceptionLogger
   # Copyright (c) 2005 Jamis Buck
@@ -73,16 +74,8 @@ module ExceptionLogger
                when Proc   then deliverer.call(self)
              end
 
-      rails_filter_parameters = defined?(::Rails) ? ::Rails.application.config.filter_parameters : []
-
-      self.request.parameters.each do |key, value|
-        if(value.class != Hash and value.class != ActiveSupport::HashWithIndifferentAccess)
-          self.request.parameters[key] = '[FILTERED]' if rails_filter_parameters.include?(key.to_sym)
-        else
-          self.request.parameters[key] = filter_sub_parameters(value, rails_filter_parameters)
-        end
-      end if rails_filter_parameters.any?
-
+      # Parameters are filtered when stored (LoggedException#request= uses the request's
+      # filtered_parameters/filtered_env), so the live request.parameters are left untouched.
       LoggedException.create_from_exception(self, exception, data)
     end
   end

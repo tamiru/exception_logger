@@ -63,12 +63,13 @@ module ExceptionLogger
     end
 
     def destroy
-      @exception = LoggedException.where(:id => params[:id]).first
+      @exception = LoggedException.find(params[:id])
       @exception.destroy
     end
 
+    # delete_all no longer takes conditions (removed in Rails 5.1)
     def destroy_all
-      LoggedException.delete_all(:id => params[:ids]) unless params[:ids].blank?
+      LoggedException.where(:id => params[:ids]).delete_all unless params[:ids].blank?
       query
     end
 
@@ -91,7 +92,7 @@ module ExceptionLogger
     def access_denied_with_basic_auth
       headers["Status"]           = "Unauthorized"
       headers["WWW-Authenticate"] = %(Basic realm="Web Password")
-      render :text => "Could't authenticate you", :status => '401 Unauthorized'
+      render :plain => "Couldn't authenticate you", :status => :unauthorized
     end
 
     @@http_auth_headers = %w(X-HTTP_AUTHORIZATION HTTP_AUTHORIZATION Authorization)

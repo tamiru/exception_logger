@@ -41,16 +41,20 @@ module ExceptionLogger
       if request.is_a?(String)
         write_attribute :request, request
       else
-        max = request.env.keys.max { |a,b| a.length <=> b.length }
-        env = request.env.keys.sort.inject [] do |env, key|
-          env << '* ' + ("%-*s: %s" % [max.length, key, request.env[key].to_s.strip])
+        # filtered_env / filtered_parameters apply config.filter_parameters (substring and nested
+        # match), including the raw form hashes in env that used to keep passwords in clear text.
+        # The session cookie is not stored either.
+        request_env = request.filtered_env.merge('HTTP_COOKIE' => '[FILTERED]')
+        max = request_env.keys.max { |a,b| a.length <=> b.length }
+        env = request_env.keys.sort.inject [] do |env, key|
+          env << '* ' + ("%-*s: %s" % [max.length, key, request_env[key].to_s.strip])
         end
         write_attribute(:environment, (env << "* Process: #{$$}" << "* Server : #{self.class.host_name}") * "\n")
 
         write_attribute(:request, [
             "* URL:#{" #{request.method.to_s.upcase}" unless request.get?} #{request.protocol}#{request.env["HTTP_HOST"]}#{request.fullpath}",
             "* Format: #{request.format.to_s}",
-            "* Parameters: #{request.parameters.inspect}",
+            "* Parameters: #{filtered_parameters(request).inspect}",
             "* Rails Root: #{rails_root}"
           ] * "\n")
       end
@@ -78,6 +82,13 @@ module ExceptionLogger
 
     def rails_root
       @@rails_root
+    end
+
+    # Unparseable parameters (the BadRequest being logged, say) must not stop the log entry.
+    def filtered_parameters(request)
+      request.filtered_parameters
+    rescue StandardError => e
+      "[unreadable: #{e.class}]"
     end
   end
 end
