@@ -8,16 +8,40 @@
   <%= @exception.created_at.strftime(Time::DATE_FORMATS[:exc_full]) %>
 </div>
 <h1><%= @exception.name %></h1>
+<div class="exception-message"><%= @exception.message %></div>
 
 <h2>Request</h2>
-<%= pretty_format(@exception.request) %>
+<dl class="details">
+  <% request_items(@exception.request).each do |label, value| %>
+    <dt><%= label %></dt>
+    <dd><%= value %></dd>
+  <% end %>
+</dl>
 
 <h2>Backtrace</h2>
-<%= simple_format @exception.message %>
-
 <div id="backtrace">
-  <%= raw @exception.backtrace.gsub(/\n/,"<br />") %>
+  <% backtrace_groups(@exception.backtrace).each do |kind, lines| %>
+    <% if kind == :app %>
+      <% lines.each do |line| %>
+        <div class="frame frame-app"><%= line %></div>
+      <% end %>
+    <% else %>
+      <details class="frames-library">
+        <summary><%= pluralize(lines.size, 'framework line') %></summary>
+        <% lines.each do |line| %>
+          <div class="frame"><%= line %></div>
+        <% end %>
+      </details>
+    <% end %>
+  <% end %>
 </div>
 
-<h2>Environment</h2>
-<%= pretty_format(@exception.environment) %>
+<details class="environment">
+  <summary><h2>Environment</h2></summary>
+  <dl class="details">
+    <% request_items(@exception.environment).each do |label, value| %>
+      <dt><%= label %></dt>
+      <dd><%= value %></dd>
+    <% end %>
+  </dl>
+</details>

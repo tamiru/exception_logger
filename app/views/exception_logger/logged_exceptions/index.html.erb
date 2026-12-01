@@ -1,32 +1,10 @@
 <% page_title t(".title") %>
 <div id="right">
-  <h3><%=t(".filters")%></h3>
-  <ul id="all_exceptions" class="filters">
-    <li><%= link_to t(".latest_exceptions"), :action => 'index', :id => nil %></li>
-  </ul>
-  <h4><%=t(".exception")%></h4>
-  <ul id="exception_names" class="filters">
-    <% @exception_names.each do |name| %>
-      <li><%= link_to name, {:action => 'query', :exception_names_filter => "#{name}"}, :class => 'filter_link' %></li>
-    <% end %>
-  </ul>
-  <h4><%=t(".controller_action")%></h4>
-  <ul id="controller_actions" class="filters">
-    <% @controller_actions.each do |action| %>
-      <li><%= link_to action, {:action => 'query', :controller_actions_filter => "#{action}"}, :class => 'filter_link' %></li>
-    <% end %>
-  </ul>
-  <h4><%=t(".dates")%></h4>
-  <ul id="date_ranges" class="filters">
-    <li><%= link_to t(".today"), {:action => 'query', :date_ranges_filter => "1"}, :title => "1", :class => 'filter_link' %></li>
-    <li><%= link_to t(".last_few_days"), {:action => 'query', :date_ranges_filter => "3"}, :title => "3", :class => 'filter_link' %></li>
-    <li><%= link_to t(".last_7_days"), {:action => 'query', :date_ranges_filter => "7"}, :title => "7", :class => 'filter_link' %></li>
-    <li><%= link_to t(".last_30_days"), {:action => 'query', :date_ranges_filter => "30"}, :title => "30", :class => 'filter_link' %></li>
-  </ul>
   <div id="search">
     <%= form_tag query_logged_exceptions_path, :id => 'query-form' %>
     <div>
-      <%= text_field_tag :query, "", :size => 17 %>
+      <%= label_tag :query, t(".search"), :class => 'sr-only' %>
+      <%= text_field_tag :query, "", :placeholder => t(".search") %>
       <%= submit_tag :Find %>
       <%= hidden_field_tag :exception_names_filter %>
       <%= hidden_field_tag :date_ranges_filter %>
@@ -35,6 +13,37 @@
     </div>
     </form>
   </div>
+  <h3><%=t(".filters")%></h3>
+  <ul id="all_exceptions" class="filters">
+    <li><%= link_to t(".latest_exceptions"), :action => 'index', :id => nil %></li>
+  </ul>
+  <h4><%=t(".dates")%></h4>
+  <ul id="date_ranges" class="filters">
+    <li><%= link_to t(".today"), {:action => 'query', :date_ranges_filter => "1"}, :title => "1", :class => 'filter_link' %></li>
+    <li><%= link_to t(".last_few_days"), {:action => 'query', :date_ranges_filter => "3"}, :title => "3", :class => 'filter_link' %></li>
+    <li><%= link_to t(".last_7_days"), {:action => 'query', :date_ranges_filter => "7"}, :title => "7", :class => 'filter_link' %></li>
+    <li><%= link_to t(".last_30_days"), {:action => 'query', :date_ranges_filter => "30"}, :title => "30", :class => 'filter_link' %></li>
+  </ul>
+  <h4><%=t(".exception")%></h4>
+  <ul id="exception_names" class="filters">
+    <% @exception_names.each do |name, count| %>
+      <li>
+        <%= link_to({:action => 'query', :exception_names_filter => "#{name}"}, :class => 'filter_link', :title => name) do %>
+          <span class="filter-name"><%= name %></span><span class="count"><%= count %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+  <h4><%=t(".controller_action")%></h4>
+  <ul id="controller_actions" class="filters">
+    <% @controller_actions.each do |action, count| %>
+      <li>
+        <%= link_to({:action => 'query', :controller_actions_filter => "#{action}"}, :class => 'filter_link', :title => action) do %>
+          <span class="filter-name"><%= action %></span><span class="count"><%= count %></span>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
   <%= render :partial => 'feed' %>
 </div> <!-- right -->
 <div id="left">
@@ -43,4 +52,3 @@
     <%= render :partial => "exceptions" %>
   </div>
 </div>
-<div id="activity" style="display:none;">Busy...</div>

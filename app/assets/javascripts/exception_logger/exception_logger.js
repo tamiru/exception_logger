@@ -11,6 +11,17 @@ $(function () {
 
 	ajax_headers();
 
+	// Loading indicator for the AJAX list, filters and detail panel
+	$(document).ajaxStart(function() { $('#activity').show(); });
+	$(document).ajaxStop(function() { $('#activity').hide(); });
+
+	// Bring the detail panel into view when a row is opened
+	$(document).ajaxSuccess(function(event, xhr, settings) {
+		if (settings.type === 'GET' && $('#showpage').is(':visible')) {
+			$('html, body').animate({ scrollTop: $('#showpage').offset().top - 10 }, 150);
+		}
+	});
+
 	$(document).on('click', '.show_link', function(event) {
 		$.get($(this).attr("href"));
 		return false;

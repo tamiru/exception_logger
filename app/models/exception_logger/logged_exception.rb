@@ -2,6 +2,13 @@ module ExceptionLogger
   class LoggedException < ActiveRecord::Base
     self.table_name = "logged_exceptions"
     HOSTNAME = `hostname -s`.chomp
+    # Only the CGI/HTTP variables (HTTP_*, REQUEST_*, SERVER_*, PATH_INFO, …) are stored. The
+    # rack.* / action_dispatch.* / warden entries hold secrets and session data: Rails puts
+    # action_dispatch.secret_key_base into every request env, plus rack.session, the cookie
+    # jars and the parsed parameters.
+    STORED_ENV_KEY = /\A[A-Z][A-Z0-9_]*\z/
+    REDACTED_ENV_KEYS = %w[HTTP_COOKIE HTTP_AUTHORIZATION HTTP_X_CSRF_TOKEN RAW_POST_DATA].freeze
+
     class << self
       def create_from_exception(controller, exception, data)
         message = exception.message.inspect
@@ -27,6 +34,10 @@ module ExceptionLogger
     scope :message_like, lambda {|query|  where('message like ?', "%#{query}%")}
     scope :days_old, lambda {|day_number| where('created_at >= ?', day_number.to_f.days.ago.utc)}
     scope :sorted, lambda { order('created_at DESC') }
+    # The list shows these only; backtrace, environment and request are large text columns
+    # (tens of KB per row) that only the detail view needs.
+    LIST_COLUMNS = %i[id exception_class controller_name action_name message created_at].freeze
+    scope :for_list, lambda { select(*LIST_COLUMNS) }
 
     def name
       "#{self.exception_class} in #{self.controller_action}"
@@ -41,10 +52,10 @@ module ExceptionLogger
       if request.is_a?(String)
         write_attribute :request, request
       else
-        # filtered_env / filtered_parameters apply config.filter_parameters (substring and nested
-        # match), including the raw form hashes in env that used to keep passwords in clear text.
-        # The session cookie is not stored either.
-        request_env = request.filtered_env.merge('HTTP_COOKIE' => '[FILTERED]')
+        # filtered_env / filtered_parameters also apply config.filter_parameters (substring and
+        # nested match), so a header named like a filtered parameter is hidden too.
+        request_env = request.filtered_env.select { |key, _| key.is_a?(String) && key.match?(STORED_ENV_KEY) }
+        REDACTED_ENV_KEYS.each { |key| request_env[key] = '[FILTERED]' if request_env.key?(key) }
         max = request_env.keys.max { |a,b| a.length <=> b.length }
         env = request_env.keys.sort.inject [] do |env, key|
           env << '* ' + ("%-*s: %s" % [max.length, key, request_env[key].to_s.strip])
@@ -70,6 +81,17 @@ module ExceptionLogger
 
     def self.controller_actions
       select("DISTINCT controller_name, action_name").order(:controller_name,:action_name).collect(&:controller_action)
+    end
+
+    # { "NoMethodError" => 12, … } for the sidebar filter, by name
+    def self.class_name_counts
+      group(:exception_class).order(:exception_class).count
+    end
+
+    # { "Users/index" => 3, … } for the sidebar filter, by controller/action
+    def self.controller_action_counts
+      group(:controller_name, :action_name).order(:controller_name, :action_name).count
+        .each_with_object({}) { |((controller, action), count), counts| counts["#{controller.to_s.camelcase}/#{action}"] = count }
     end
 
     private

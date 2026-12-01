@@ -11,13 +11,13 @@ module ExceptionLogger
     #end
 
     def index
-      @exception_names    = LoggedException.class_names
-      @controller_actions = LoggedException.controller_actions
+      @exception_names    = LoggedException.class_name_counts
+      @controller_actions = LoggedException.controller_action_counts
       query
     end
 
     def query
-      exceptions = LoggedException.sorted
+      exceptions = LoggedException.sorted.for_list
       unless params[:id].blank?
         exceptions = exceptions.where(:id => params[:id])
       end
@@ -54,7 +54,7 @@ module ExceptionLogger
     end
 
     def show
-      @exception = LoggedException.where(:id => params[:id]).first
+      @exception = LoggedException.find(params[:id])
 
       respond_to do |format|
         format.js

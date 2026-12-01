@@ -2,6 +2,7 @@
 <html>
   <head>
     <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <%= csrf_meta_tag %>
     <title><%= yield(:title) || "Exception Logger" %></title>
 
@@ -10,10 +11,16 @@
     <%= auto_discovery_link_tag(:rss, {:action => "feed"}, {:title => "RSS Feed"}) %>
   </head>
   <body>
+    <header id="masthead">
+      <%= link_to "Exception Logger", root_path, :class => "brand" %>
+      <% if controller.application_name.present? %>
+        <span class="app-name"><%= controller.application_name %></span>
+      <% end %>
+    </header>
     <div id="container">
       <%= yield %>
     </div>
-    <br style="clear:both" />
+    <div id="activity" role="status" style="display:none;">Loading…</div>
 
     <%= javascript_include_tag "exception_logger/application" %>
   </body>
