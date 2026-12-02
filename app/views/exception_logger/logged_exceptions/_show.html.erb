@@ -20,19 +20,14 @@
 
 <h2>Backtrace</h2>
 <div id="backtrace">
-  <% backtrace_groups(@exception.backtrace).each do |kind, lines| %>
-    <% if kind == :app %>
-      <% lines.each do |line| %>
-        <div class="frame frame-app"><%= line %></div>
-      <% end %>
-    <% else %>
-      <details class="frames-library">
-        <summary><%= pluralize(lines.size, 'framework line') %></summary>
-        <% lines.each do |line| %>
-          <div class="frame"><%= line %></div>
-        <% end %>
-      </details>
-    <% end %>
+  <% @exception.app_backtrace_lines.each do |line| %>
+    <div class="frame frame-app"><%= line %></div>
+  <% end %>
+  <% if @exception.app_backtrace_lines.empty? %>
+    <p class="frames-note">No application lines: the error was raised inside the framework.</p>
+  <% end %>
+  <% if @exception.hidden_frame_count.positive? %>
+    <p class="frames-note"><%= pluralize(@exception.hidden_frame_count, 'framework line') %> hidden</p>
   <% end %>
 </div>
 

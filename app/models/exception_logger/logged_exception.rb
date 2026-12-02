@@ -94,6 +94,25 @@ module ExceptionLogger
         .each_with_object({}) { |((controller, action), count), counts| counts["#{controller.to_s.camelcase}/#{action}"] = count }
     end
 
+    # A frame from Ruby, a gem or Bundler rather than from the application (or its engines).
+    LIBRARY_FRAME = %r{/(gems|rubygems|bundler)/|/lib/ruby/\d|<internal:}
+
+    # The application's own backtrace lines, so the detail page shows where the code failed
+    # without the hundreds of Rails and gem frames around it.
+    def app_backtrace_lines
+      backtrace_lines.reject { |line| line.match?(LIBRARY_FRAME) }
+    end
+
+    # How many framework lines the detail page leaves out, so it can say so.
+    def hidden_frame_count
+      backtrace_lines.size - app_backtrace_lines.size
+    end
+
+    # The stored backtrace, one frame per element.
+    def backtrace_lines
+      @backtrace_lines ||= backtrace.to_s.split("\n").reject(&:blank?)
+    end
+
     private
     @@rails_root      = Pathname.new(Rails.root).cleanpath.to_s
     @@backtrace_regex = /^#{Regexp.escape(@@rails_root)}/

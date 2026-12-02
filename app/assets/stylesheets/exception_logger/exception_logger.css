@@ -261,8 +261,7 @@ dl.details dd { margin: 0; font-family: var(--el-mono); word-break: break-all; }
 }
 #backtrace .frame { white-space: pre-wrap; overflow-wrap: anywhere; padding: 1px 0 1px 2em; text-indent: -2em; }
 #backtrace .frame-app { color: var(--el-text); font-weight: 600; }
-#backtrace .frames-library { color: var(--el-muted); }
-#backtrace .frames-library summary { cursor: pointer; font-family: var(--el-font); font-size: 12px; padding: 2px 0; }
+#backtrace .frames-note { margin: 6px 0 0; color: var(--el-muted); font-family: var(--el-font); font-size: 12px; }
 
 details.environment { margin-top: var(--el-space-6); }
 details.environment summary { cursor: pointer; }
